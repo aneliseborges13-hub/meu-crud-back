@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usuários</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      color: #1e293b;
+      margin-bottom: 24px;
+      font-weight: 700;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    input[type="text"],
+    input[type="email"] {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: #1e293b;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus,
+    input[type="email"]:focus {
+      border-color: #6366f1;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+
+    .btn:hover { opacity: 0.85; }
+
+    .btn-primary { background: #6366f1; color: #fff; width: 100%; margin-top: 4px; }
+    .btn-edit { background: #e0e7ff; color: #4338ca; }
+    .btn-delete { background: #fee2e2; color: #dc2626; }
+
+    .msg {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      min-height: 20px;
+    }
+
+    .msg.success { color: #16a34a; }
+    .msg.error { color: #dc2626; }
+
+    .user-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .user-item:last-child { border-bottom: none; }
+
+    .user-info strong {
+      display: block;
+      color: #1e293b;
+      font-size: 0.95rem;
+    }
+
+    .user-info span {
+      color: #64748b;
+      font-size: 0.85rem;
+    }
+
+    .user-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .empty {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Gerenciamento de Usuários</h1>
+
+    <div class="card">
+      <h2>Novo Usuário</h2>
+      <div class="msg" id="msg"></div>
+      <form id="form">
+        <div class="form-group">
+          <input type="text" name="name" placeholder="Nome completo" required>
+        </div>
+        <div class="form-group">
+          <input type="email" name="email" placeholder="E-mail" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Cadastrar</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Usuários Cadastrados</h2>
+      <div id="users"><p class="empty">Nenhum usuário cadastrado.</p></div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('form');
+    const msgEl = document.getElementById('msg');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target));
+
+      const res = await fetch('/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      const result = await res.json();
+
+      if (result.ok) {
+        msgEl.textContent = 'Usuário cadastrado com sucesso!';
+        msgEl.className = 'msg success';
+        form.reset();
+        loadUsers();
+      } else {
+        msgEl.textContent = result.error;
+        msgEl.className = 'msg error';
+      }
+    });
+
+    async function loadUsers() {
+      const res = await fetch('/users');
+      const users = await res.json();
+      const container = document.getElementById('users');
+
+      if (!users.length) {
+        container.innerHTML = '<p class="empty">Nenhum usuário cadastrado.</p>';
+        return;
+      }
+
+      container.innerHTML = users.map(u => `
+        <div class="user-item">
+          <div class="user-info">
+            <strong>${u.name}</strong>
+            <span>${u.email}</span>
+          </div>
+          <div class="user-actions">
+            <a href="/edit.html?id=${u.id}" class="btn btn-edit">Editar</a>
+            <a href="/delete.html?id=${u.id}" class="btn btn-delete">Excluir</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    loadUsers();
+  </script>
+
+</body>
+</html>
